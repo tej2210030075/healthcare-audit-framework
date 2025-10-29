@@ -1,0 +1,9 @@
+# Minimal Free Version - Core libraries only
+flask>=2.3.0
+pandas>=1.5.0
+numpy>=1.21.0
+scikit-learn>=1.1.0
+
+# Optional: Install these if you want advanced features
+# lime>=0.2.0.1
+# shap>=0.41.0

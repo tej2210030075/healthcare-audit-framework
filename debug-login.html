@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Debug</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .form-group { margin: 10px 0; }
+        input, button { padding: 10px; margin: 5px; }
+        .result { margin: 20px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>EHR Login Debug Tool</h1>
+        
+        <div class="form-group">
+            <label>Backend URL:</label>
+            <input type="text" id="backendUrl" value="http://localhost:3000/api" style="width: 300px;">
+        </div>
+        
+        <div class="form-group">
+            <label>Username:</label>
+            <input type="text" id="username" value="admin">
+        </div>
+        
+        <div class="form-group">
+            <label>Password:</label>
+            <input type="password" id="password" value="secret123">
+        </div>
+        
+        <button onclick="testLogin()">Test Login</button>
+        <button onclick="testHealth()">Test Backend Health</button>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        async function testHealth() {
+            const resultDiv = document.getElementById('result');
+            const backendUrl = document.getElementById('backendUrl').value;
+            
+            try {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = 'Testing backend health...';
+                resultDiv.className = 'result';
+                
+                const response = await fetch(`${backendUrl.replace('/api', '')}/health`);
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <h3>✅ Backend Health Check Success</h3>
+                    <p><strong>Status:</strong> ${data.status}</p>
+                    <p><strong>Version:</strong> ${data.version}</p>
+                    <p><strong>Response Code:</strong> ${response.status}</p>
+                `;
+                resultDiv.className = 'result success';
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h3>❌ Backend Health Check Failed</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Check:</strong> Is the backend running on port 3000?</p>
+                `;
+                resultDiv.className = 'result error';
+            }
+        }
+        
+        async function testLogin() {
+            const resultDiv = document.getElementById('result');
+            const backendUrl = document.getElementById('backendUrl').value;
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = 'Testing login...';
+                resultDiv.className = 'result';
+                
+                const response = await fetch(`${backendUrl}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `
+                        <h3>✅ Login Successful!</h3>
+                        <p><strong>User:</strong> ${data.user.name}</p>
+                        <p><strong>Role:</strong> ${data.user.role}</p>
+                        <p><strong>Department:</strong> ${data.user.department}</p>
+                        <p><strong>Token:</strong> ${data.token.substring(0, 50)}...</p>
+                        <p><strong>Response Code:</strong> ${response.status}</p>
+                    `;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.innerHTML = `
+                        <h3>❌ Login Failed</h3>
+                        <p><strong>Error:</strong> ${data.message || 'Unknown error'}</p>
+                        <p><strong>Response Code:</strong> ${response.status}</p>
+                        <p><strong>Response:</strong> ${JSON.stringify(data, null, 2)}</p>
+                    `;
+                    resultDiv.className = 'result error';
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h3>❌ Login Request Failed</h3>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Possible Issues:</strong></p>
+                    <ul>
+                        <li>CORS policy blocking the request</li>
+                        <li>Backend not running</li>
+                        <li>Network connectivity issue</li>
+                        <li>Wrong backend URL</li>
+                    </ul>
+                `;
+                resultDiv.className = 'result error';
+            }
+        }
+        
+        // Test health on page load
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

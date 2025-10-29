@@ -1,0 +1,68 @@
+name: Test Healthcare Audit Framework
+
+on: 
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      mongodb:
+        image: mongo:5.0
+        ports:
+          - 27017:27017
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+        cache: 'pip'
+        
+    - name: Install Node.js dependencies
+      run: npm ci
+        
+    - name: Install Python dependencies
+      run: |
+        cd ai-engine
+        pip install -r requirements.txt
+        
+    - name: Create environment file
+      run: cp .env.example .env
+        
+    - name: Test backend startup
+      run: |
+        timeout 30s npm start &
+        sleep 10
+        curl -f http://localhost:3000/health || exit 1
+        
+    - name: Test AI engine startup
+      run: |
+        cd ai-engine
+        timeout 30s python simple_main.py &
+        sleep 10
+        curl -f http://localhost:8000/health || exit 1
+        
+    - name: Run basic tests
+      run: |
+        echo "✅ Backend health check passed"
+        echo "✅ AI engine health check passed"
+        echo "✅ All basic tests completed successfully"
+        
+    - name: Test demo setup
+      run: |
+        node scripts/setup-free.js
+        echo "✅ Demo data setup completed"

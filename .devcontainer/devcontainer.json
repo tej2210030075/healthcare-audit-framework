@@ -1,0 +1,60 @@
+{
+  "name": "Healthcare Audit Framework",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:18",
+  
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.9"
+    },
+    "ghcr.io/devcontainers/features/mongodb:1": {
+      "version": "5.0"
+    }
+  },
+  
+  "postCreateCommand": "npm install && cd ai-engine && pip install -r requirements.txt && cd .. && cp .env.example .env",
+  
+  "forwardPorts": [3000, 3001, 8000, 27017],
+  
+  "portsAttributes": {
+    "3000": {
+      "label": "Backend API",
+      "onAutoForward": "notify"
+    },
+    "3001": {
+      "label": "Frontend Dashboard",
+      "onAutoForward": "openBrowser"
+    },
+    "8000": {
+      "label": "AI Engine",
+      "onAutoForward": "notify"
+    },
+    "27017": {
+      "label": "MongoDB",
+      "onAutoForward": "silent"
+    }
+  },
+  
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.flake8",
+        "bradlc.vscode-tailwindcss",
+        "esbenp.prettier-vscode",
+        "ms-vscode.vscode-json",
+        "mongodb.mongodb-vscode"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.linting.enabled": true,
+        "python.linting.flake8Enabled": true,
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+          "source.fixAll": true
+        }
+      }
+    }
+  },
+  
+  "remoteUser": "node"
+}

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        .form-group { margin: 10px 0; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Frontend API Connection Test</h1>
+        
+        <div class="test-section info">
+            <h3>Environment Check</h3>
+            <p><strong>Current URL:</strong> <span id="currentUrl"></span></p>
+            <p><strong>Expected API URL:</strong> http://localhost:3000/api</p>
+            <p><strong>Test Status:</strong> <span id="envStatus">Checking...</span></p>
+        </div>
+
+        <div class="test-section">
+            <h3>Manual Login Test</h3>
+            <div class="form-group">
+                <input type="text" id="username" placeholder="Username" value="admin">
+                <input type="password" id="password" placeholder="Password" value="secret123">
+                <button onclick="testLogin()">Test Login</button>
+            </div>
+            <div id="loginResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>CORS Test</h3>
+            <button onclick="testCORS()">Test CORS Headers</button>
+            <div id="corsResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>Network Diagnostics</h3>
+            <button onclick="runDiagnostics()">Run Full Diagnostics</button>
+            <div id="diagnosticsResult"></div>
+        </div>
+    </div>
+
+    <script>
+        // Set current URL
+        document.getElementById('currentUrl').textContent = window.location.origin;
+        
+        // Check if we're on the right port
+        if (window.location.port === '3001') {
+            document.getElementById('envStatus').innerHTML = '✅ Running on correct port (3001)';
+            document.getElementById('envStatus').parentElement.className = 'test-section success';
+        } else {
+            document.getElementById('envStatus').innerHTML = '❌ Not running on expected port (3001)';
+            document.getElementById('envStatus').parentElement.className = 'test-section error';
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            resultDiv.innerHTML = '<p>🔄 Testing login...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Origin': window.location.origin
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>✅ Login Successful!</h4>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h4>❌ Login Failed</h4>
+                            <p><strong>Status:</strong> ${response.status}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h4>❌ Network Error</h4>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p><strong>Possible causes:</strong></p>
+                        <ul>
+                            <li>Backend not running on port 3000</li>
+                            <li>CORS policy blocking request</li>
+                            <li>Network connectivity issue</li>
+                        </ul>
+                    </div>
+                `;
+            }
+        }
+
+        async function testCORS() {
+            const resultDiv = document.getElementById('corsResult');
+            resultDiv.innerHTML = '<p>🔄 Testing CORS...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3000/health', {
+                    method: 'GET',
+                    headers: {
+                        'Origin': window.location.origin
+                    }
+                });
+                
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <h4>✅ CORS Working</h4>
+                        <p><strong>Status:</strong> ${response.status}</p>
+                        <p><strong>Backend Health:</strong> ${data.status}</p>
+                        <p><strong>Origin:</strong> ${window.location.origin}</p>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h4>❌ CORS Failed</h4>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p>This indicates a CORS configuration issue.</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function runDiagnostics() {
+            const resultDiv = document.getElementById('diagnosticsResult');
+            resultDiv.innerHTML = '<p>🔄 Running diagnostics...</p>';
+            
+            const tests = [];
+            
+            // Test 1: Backend Health
+            try {
+                const health = await fetch('http://localhost:3000/health');
+                const healthData = await health.json();
+                tests.push(`✅ Backend Health: ${healthData.status}`);
+            } catch (error) {
+                tests.push(`❌ Backend Health: ${error.message}`);
+            }
+            
+            // Test 2: API Endpoint
+            try {
+                const api = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'OPTIONS'
+                });
+                tests.push(`✅ API Endpoint: Accessible (${api.status})`);
+            } catch (error) {
+                tests.push(`❌ API Endpoint: ${error.message}`);
+            }
+            
+            // Test 3: CORS Preflight
+            try {
+                const preflight = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Origin': window.location.origin,
+                        'Access-Control-Request-Method': 'POST',
+                        'Access-Control-Request-Headers': 'Content-Type'
+                    }
+                });
+                tests.push(`✅ CORS Preflight: Working (${preflight.status})`);
+            } catch (error) {
+                tests.push(`❌ CORS Preflight: ${error.message}`);
+            }
+            
+            resultDiv.innerHTML = `
+                <div class="info">
+                    <h4>🔍 Diagnostic Results</h4>
+                    <ul>
+                        ${tests.map(test => `<li>${test}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        // Run initial diagnostics
+        window.onload = function() {
+            setTimeout(runDiagnostics, 1000);
+        };
+    </script>
+</body>
+</html>
